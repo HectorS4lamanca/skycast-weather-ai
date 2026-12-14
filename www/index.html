@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1e3a8a">
+  <title>SkyCast Weather</title>
+
+  <!-- Ionic library loaded LOCALLY (no CDN) -->
+  <link rel="stylesheet" href="vendor/ionic/css/ionic.bundle.css">
+  <script type="module" src="vendor/ionic/dist/ionic/ionic.esm.js"></script>
+
+  <!-- Chart.js (third-party chart library) loaded LOCALLY -->
+  <script src="vendor/chartjs/chart.umd.min.js"></script>
+
+  <!-- My own CSS -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <ion-app>
+
+    <!-- ===================== HEADER + SEARCH ===================== -->
+    <ion-header class="app-header" id="appHeader">
+      <ion-toolbar class="title-bar">
+        <div class="brand" slot="start">
+          <ion-icon name="partly-sunny" aria-hidden="true"></ion-icon>
+          <span>SkyCast</span>
+        </div>
+        <div class="header-place" id="headerPlace" slot="end" aria-live="polite"></div>
+      </ion-toolbar>
+      <ion-toolbar class="search-bar">
+        <!-- 1. Weather search: place-name input + Search button -->
+        <form id="searchForm" class="search-form" role="search" autocomplete="off">
+          <ion-input id="cityInput" class="search-input" fill="outline"
+                     placeholder="Search a town or city" type="search"
+                     enterkeyhint="search" clear-input="true"
+                     aria-label="Town or city name">
+            <ion-icon slot="start" name="location-outline" aria-hidden="true"></ion-icon>
+          </ion-input>
+          <ion-button id="searchBtn" class="search-btn" type="submit">
+            <ion-icon slot="icon-only" name="search" aria-hidden="true"></ion-icon>
+            <span class="sr-only">Search</span>
+          </ion-button>
+        </form>
+      </ion-toolbar>
+      <ion-progress-bar id="topProgress" type="indeterminate" class="hidden"></ion-progress-bar>
+    </ion-header>
+
+    <ion-content id="content" class="ion-padding">
+      <div class="page">
+
+        <!-- ===================== VIEW 1: CURRENT WEATHER ===================== -->
+        <section id="view-now" class="view active" aria-labelledby="tab-now-label">
+
+          <!-- Error message (only shown when there is no older data to show) -->
+          <div id="nowError" class="status-card error hidden" role="alert">
+            <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+            <div>
+              <h2 id="nowErrorTitle">Something went wrong</h2>
+              <p id="nowErrorText"></p>
+            </div>
+          </div>
+
+          <!-- Empty state (before the first search) -->
+          <div id="nowEmpty" class="empty-state">
+            <div class="empty-art" aria-hidden="true">
+              <ion-icon name="partly-sunny"></ion-icon>
+            </div>
+            <h1>Check the weather anywhere</h1>
+            <p>Type a town or city above and tap search to see live weather,
+               a 5-day forecast and ask the AI assistant about it.</p>
+            <p class="chip-label">Try one of these</p>
+            <div class="quick-chips" id="quickChips"></div>
+          </div>
+
+          <!-- Loading skeleton -->
+          <div id="nowLoading" class="hidden" aria-live="polite">
+            <p class="loading-text"><ion-spinner name="crescent"></ion-spinner> Getting live weather&hellip;</p>
+            <div class="skeleton hero-skel"></div>
+            <div class="tile-grid">
+              <div class="skeleton tile-skel"></div><div class="skeleton tile-skel"></div>
+              <div class="skeleton tile-skel"></div><div class="skeleton tile-skel"></div>
+            </div>
+          </div>
+
+
+          <!-- 2. Current weather display -->
+          <div id="nowData" class="hidden">
+            <div class="hero-card" id="heroCard">
+              <div class="hero-top">
+                <div>
+                  <h1 class="hero-place" id="curPlace">-</h1>
+                  <p class="hero-time" id="curLocalTime">-</p>
+                </div>
+                <ion-icon class="hero-icon" id="curIcon" name="partly-sunny" aria-hidden="true"></ion-icon>
+              </div>
+              <div class="hero-temp-row">
+                <span class="hero-temp" id="curTemp">-</span>
+                <div class="hero-cond">
+                  <span class="cond-main" id="curCondition">-</span>
+                  <span class="cond-feel" id="curFeels">-</span>
+                </div>
+              </div>
+              <p class="hero-range" id="curRange"></p>
+            </div>
+
+            <h2 class="section-title">Right now</h2>
+            <div class="tile-grid" id="tileGrid"></div>
+
+            <h2 class="section-title">Sunrise and sunset</h2>
+            <div class="sun-card">
+              <svg class="sun-arc" viewBox="0 0 300 120" aria-hidden="true">
+                <path d="M20 110 A130 100 0 0 1 280 110" class="arc-track"/>
+                <path id="sunArcDone" d="M20 110 A130 100 0 0 1 280 110" class="arc-done"/>
+                <circle id="sunDot" cx="20" cy="110" r="9" class="sun-dot"/>
+                <line x1="10" y1="110" x2="290" y2="110" class="arc-horizon"/>
+              </svg>
+              <div class="sun-times">
+                <div>
+                  <ion-icon name="arrow-up" aria-hidden="true"></ion-icon>
+                  <span class="sun-label">Sunrise</span>
+                  <strong id="curSunrise">-</strong>
+                </div>
+                <div class="sun-mid" id="curDaylight">-</div>
+                <div class="right">
+                  <ion-icon name="arrow-down" aria-hidden="true"></ion-icon>
+                  <span class="sun-label">Sunset</span>
+                  <strong id="curSunset">-</strong>
+                </div>
+              </div>
+              <p class="note" id="sunNote">Times shown in the searched location's local time.</p>
+            </div>
+
+            <div class="section-head">
+              <h2 class="section-title">Next 24 hours</h2>
+              <ion-button fill="clear" size="small" class="link-btn" data-goto="forecast">
+                5-day forecast <ion-icon slot="end" name="chevron-forward"></ion-icon>
+              </ion-button>
+            </div>
+            <div class="hour-strip" id="hourStrip" tabindex="0" aria-label="Next 24 hours, scroll sideways"></div>
+
+            <ion-button expand="block" class="cta" data-goto="ai">
+              <ion-icon slot="start" name="sparkles"></ion-icon>
+              Ask AI about this weather
+            </ion-button>
+            <p class="note center" id="curUpdated"></p>
+          </div>
+        </section>
+
+        <!-- ===================== VIEW 2: FIVE-DAY FORECAST ===================== -->
+        <section id="view-forecast" class="view" aria-labelledby="tab-forecast-label">
+          <div id="fcEmpty" class="status-card info">
+            <ion-icon name="stats-chart" aria-hidden="true"></ion-icon>
+            <div>
+              <h2>No forecast yet</h2>
+              <p>Search for a town or city first. The 5-day forecast will appear here.</p>
+            </div>
+          </div>
+
+          <div id="fcData" class="hidden">
+            <h1 class="page-title" id="fcTitle">5-day forecast</h1>
+            <p class="page-lead" id="fcLead"></p>
+
+            <!-- Day selector -->
+            <div class="day-chips" id="dayChips" role="tablist" aria-label="Choose a day"></div>
+
+            <!-- Measurement selector -->
+            <ion-segment id="metricSeg" value="temp" class="metric-seg" scrollable="true">
+              <ion-segment-button value="temp"><ion-label>Temperature</ion-label></ion-segment-button>
+              <ion-segment-button value="rain"><ion-label>Rain</ion-label></ion-segment-button>
+              <ion-segment-button value="humidity"><ion-label>Humidity</ion-label></ion-segment-button>
+              <ion-segment-button value="wind"><ion-label>Wind</ion-label></ion-segment-button>
+            </ion-segment>
+
+            <!-- 3. Chart.js forecast chart -->
+            <div class="chart-card">
+              <div class="chart-head">
+                <h2 id="chartTitle">Temperature (&deg;C)</h2>
+                <span class="chart-count" id="chartCount"></span>
+              </div>
+              <div class="chart-scroll" id="chartScroll" tabindex="0" aria-label="Forecast chart, scroll sideways for later times">
+                <div class="chart-box" id="chartBox">
+                  <canvas id="forecastChart" role="img" aria-label="Forecast chart"></canvas>
+                </div>
+              </div>
+              <p class="note" id="chartHint">Swipe the chart sideways to see all times.</p>
+            </div>
+
+            <h2 class="section-title">Daily overview</h2>
+            <ion-list class="card-list" id="dailyList" lines="full"></ion-list>
+
+            <h2 class="section-title" id="recordsTitle">Every 3 hours</h2>
+            <div id="recordList"></div>
+          </div>
+        </section>
+
+        <!-- ===================== VIEW 3: AI WEATHER ASSISTANT ===================== -->
+        <section id="view-ai" class="view" aria-labelledby="tab-ai-label">
+          <h1 class="page-title">AI Weather Assistant</h1>
+          <p class="page-lead">Ask questions in your own words. Answers use only the weather
+             data the app has loaded for the place you searched.</p>
+
+          <div class="context-chip" id="aiContext" aria-live="polite"></div>
+
+          <p class="chip-label">Suggested questions</p>
+          <div class="suggest-chips" id="suggestChips"></div>
+
+          <div id="chatLog" class="chat-log" aria-live="polite"></div>
+
+          <!-- 4. Question input + Ask button -->
+          <form id="askForm" class="ask-card" autocomplete="off">
+            <ion-textarea id="askInput" class="ask-input" fill="outline" auto-grow="true" rows="2"
+                          label="Your question" label-placement="stacked"
+                          placeholder="e.g. Will it rain tomorrow afternoon?"
+                          maxlength="300" counter="true"></ion-textarea>
+            <div class="ask-actions">
+              <ion-button id="clearChat" fill="clear" color="medium" type="button">Clear</ion-button>
+              <ion-button id="askBtn" class="ask-btn" type="submit">
+                <ion-icon slot="end" name="send"></ion-icon>
+                Ask AI
+              </ion-button>
+            </div>
+          </form>
+        </section>
+
+      </div>
+    </ion-content>
+
+    <!-- ===================== BOTTOM NAVIGATION ===================== -->
+    <ion-footer id="appFooter">
+      <ion-tab-bar id="tabBar">
+        <ion-tab-button tab="now" data-view="now" class="current" aria-current="page">
+          <ion-icon name="partly-sunny-outline" aria-hidden="true"></ion-icon>
+          <ion-label id="tab-now-label">Now</ion-label>
+        </ion-tab-button>
+        <ion-tab-button tab="forecast" data-view="forecast">
+          <ion-icon name="stats-chart-outline" aria-hidden="true"></ion-icon>
+          <ion-label id="tab-forecast-label">Forecast</ion-label>
+        </ion-tab-button>
+        <ion-tab-button tab="ai" data-view="ai">
+          <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+          <ion-label id="tab-ai-label">Ask AI</ion-label>
+        </ion-tab-button>
+      </ion-tab-bar>
+    </ion-footer>
+
+  </ion-app>
+
+  <!-- App logic (plain JavaScript) -->
+  <script src="js/config.js"></script>
+  <script src="js/weather.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

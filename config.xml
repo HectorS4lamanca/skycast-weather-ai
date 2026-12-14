@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget id="com.sttgk3013.skycastweather" version="1.0.0"
+        xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+  <name>SkyCast Weather</name>
+  <description>STTGK3013 Assignment 2 - Weather Dashboard and AI Assistant. HTML, CSS, JavaScript, Ionic, Chart.js, OpenWeatherMap and Gemini.</description>
+  <author>Muhammad Azfar Muiz Bin Ahmad Mahdzir</author>
+  <content src="index.html"/>
+
+  <!-- The app calls two web APIs with fetch():
+       api.openweathermap.org (weather) and generativelanguage.googleapis.com (Gemini) -->
+  <access origin="*"/>
+  <access origin="https://api.openweathermap.org"/>
+  <access origin="https://generativelanguage.googleapis.com"/>
+
+  <!-- External links open in the phone's browser -->
+  <allow-intent href="http://*/*"/>
+  <allow-intent href="https://*/*"/>
+
+  <preference name="Orientation" value="portrait"/>
+  <preference name="AndroidWindowSplashScreenBackground" value="#0F2A5F"/>
+
+  <icon src="res/icon.png"/>
+
+  <platform name="android">
+    <preference name="AndroidXEnabled" value="true"/>
+    <preference name="StatusBarBackgroundColor" value="#0f2a5f"/>
+    <icon src="res/icon.png" density="mdpi"/>
+    <icon src="res/icon.png" density="hdpi"/>
+    <icon src="res/icon.png" density="xhdpi"/>
+    <icon src="res/icon.png" density="xxhdpi"/>
+    <icon src="res/icon.png" density="xxxhdpi"/>
+  </platform>
+</widget>
